@@ -53,6 +53,12 @@ spec:
             secretKeyRef:
               name: tg-bot-secrets
               key: webhook_secret
+        - name: IG_COOKIES
+          valueFrom:
+            secretKeyRef:
+              name: tg-bot-secrets
+              key: ig_cookies
+              optional: true
         livenessProbe:
           httpGet:
             path: /healthz
