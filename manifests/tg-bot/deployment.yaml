@@ -23,7 +23,7 @@ spec:
         fsGroup: 1001
       containers:
       - name: bot
-        image: ghcr.io/k5sha/tg-downloader-bot:7eeef24
+        image: ghcr.io/k5sha/tg-downloader-bot:6a1a02a
         securityContext:
           readOnlyRootFilesystem: true
           allowPrivilegeEscalation: false
