@@ -24,18 +24,21 @@ Vault starts in a sealed state after every pod restart or VPS reboot. Until an o
    kubectl exec -n vault vault-0 -- vault status | grep Sealed
    ```
    If the output shows `Sealed          true`, the alert is confirmed.
-   
+
 ## Mitigation
 
-1. Unseal Vault by running the command below and entering the unseal key quorum (3 keys):
+1. Unseal Vault by entering the unseal key quorum (3 keys):
    ```bash
    kubectl exec -it -n vault vault-0 -- vault operator unseal
    ```
-2. Check for `ExternalSecret` resources stuck in `SecretSyncedError` (due to backoff/refresh intervals) and trigger an immediate sync:
+2. Trigger an immediate sync for any `ExternalSecret` stuck in `SecretSyncedError`:
    ```bash
    kubectl get externalsecret -A
    kubectl annotate externalsecret <name> -n <namespace> force-sync=$(date +%s) --overwrite
    ```
-3. Verify that recovery is complete:
-   * `kubectl get pods -n vault` shows `vault-0` in `1/1 Ready` state.
-   * `kubectl get externalsecret -A` shows `SecretSynced` with `READY: True`.
+3. Verify recovery:
+   ```bash
+   kubectl exec -n vault vault-0 -- vault status | grep Sealed
+   kubectl get externalsecret -A
+   ```
+   Expected result: `Sealed          false` and all `ExternalSecret` resources in `SecretSynced` (`READY: True`).
