@@ -1,0 +1,24 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: argocd-server
+  namespace: argocd
+  annotations:
+    # The argocd-server Service belongs to the ArgoCD installation, which is
+    # bootstrapped outside this repository, so kube-linter cannot match it.
+    ignore-check.kube-linter.io/dangling-service: "argocd-server Service is installed outside this repository"
+spec:
+  ingressClassName: tailscale
+  tls:
+    - hosts:
+        - argocd
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: argocd-server
+                port:
+                  number: 80

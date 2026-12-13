@@ -38,6 +38,7 @@ This repository serves as the **Single Source of Truth (SSOT)** for a self-hoste
 .
 ├── apps/                       # ArgoCD Application definitions
 │   ├── alerting.yaml           # PrometheusRules, ServiceMonitors & ESO wiring
+│   ├── argocd-ui.yaml          # ArgoCD UI ingress for the self-managed install
 │   ├── calculator.yaml         # Information & coding theory calculator
 │   ├── external-secrets.yaml   # External Secrets Operator (Helm)
 │   ├── logs.yaml               # VictoriaLogs & Fluent Bit stack (Helm)
@@ -54,6 +55,7 @@ This repository serves as the **Single Source of Truth (SSOT)** for a self-hoste
 │       ├── _template.md        # Standardized runbook template
 │       └── VaultSealed.md      # Vault unseal & ESO recovery guide
 ├── manifests/                  # Kubernetes manifests & Kustomizations
+│   ├── argocd/                 # ArgoCD UI ingress (install itself is out-of-band)
 │   ├── calculator/
 │   ├── monitoring/             # Alert rules, Vault scrape target, Telegram secret
 │   ├── portfolio/
@@ -105,7 +107,13 @@ Alertmanager ships with `kube-prometheus-stack` and speaks Telegram natively (`t
 * **Rules** — `manifests/monitoring/prometheus-rule-vault.yaml` (`VaultSealed`, `VaultDown`, `VaultMetricsAbsent`).
 * **Scrape target** — `manifests/monitoring/servicemonitor-vault.yaml` reads `/v1/sys/metrics?format=prometheus` from Vault (telemetry is already enabled in `apps/vault.yaml`).
 * **Routing** — only `warning`/`critical` reach Telegram; `info`/`none` (and `Watchdog`) go to an empty `null` receiver.
-* **UI** — Alertmanager status and silences at `https://monitoring-alerts.<tailnet>.ts.net` (Tailscale L7 `Ingress` in `manifests/monitoring/ingress-alertmanager.yaml`, TLS certificate on port 443).
+* **UIs** — every dashboard is exposed through a Tailscale L7 `Ingress` with a valid TLS certificate on port 443:
+  * Alertmanager (status, silences) — `https://monitoring-alerts.<tailnet>.ts.net`
+  * Grafana — `https://monitoring-grafana.<tailnet>.ts.net`
+  * Prometheus (rules, targets, PromQL) — `https://monitoring-prometheus.<tailnet>.ts.net`
+  * ArgoCD — `https://argocd.<tailnet>.ts.net`
+
+> ArgoCD is bootstrapped outside this repository (see *Cluster Bootstrapping*). For the Tailscale ingress to reach it over plain HTTP, its `argocd-cmd-params-cm` must contain `server.insecure: "true"`.
 * **Bot token** — never in Git: ESO syncs `secret/alertmanager` from Vault into the `alertmanager-telegram` Secret, which is mounted via `alertmanagerSpec.secrets` and referenced with `bot_token_file`.
 
 One-time Vault bootstrap:
