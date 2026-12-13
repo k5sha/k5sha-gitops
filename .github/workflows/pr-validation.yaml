@@ -7,6 +7,12 @@ on:
       - 'manifests/**'
       - 'apps/**'
       - 'bootstrap/**'
+      - '.github/workflows/**'
+      - '.trivyignore'
+      - 'renovate.json'
+
+permissions:
+  contents: read
 
 jobs:
   security-and-lint:
@@ -14,28 +20,34 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Kube-Linter
-        uses: stackrox/kube-linter-action@v1.0.4
+        uses: stackrox/kube-linter-action@87802a2f4e01abebb3ee3c67a3002fea71f6eae5 # v1.0.7
         with:
           directory: manifests/
+          version: '0.8.3'
 
       - name: Trivy Config Scan
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: 'config'
           scan-ref: 'manifests/'
           format: 'table'
-          exit-code: '1' 
+          exit-code: '1'
           severity: 'CRITICAL,HIGH'
+          version: 'v0.77.0'
 
   syntax-validation:
     name: Syntax & Schema Check
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Validate YAML Syntax
         run: |
@@ -57,7 +69,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
         
       - name: Check for Required Resources
         run: |
