@@ -30,7 +30,7 @@ This repository serves as the **Single Source of Truth (SSOT)** for a self-hoste
 * **Declarative GitOps:** All cluster changes flow through Pull Requests with automated static analysis and policy checks before synchronization.
 * **Zero-Trust Control Plane:** The Kubernetes API (`6443`) and internal dashboards are completely isolated from the public internet and accessible exclusively over a private **Tailscale** mesh.
 * **Zero Plain-Text Secrets:** Sensitive credentials never enter Git; secrets are centrally managed in **HashiCorp Vault** and synced dynamically via **External Secrets Operator (ESO)**.
-* **Resource-Efficient Observability:** Built around a lightweight footprint tailored for single-node VPS constraints using **Prometheus**, **Grafana**, and **VictoriaLogs**.
+* **Resource-Efficient Observability:** Built around a lightweight footprint tailored for single-node VPS constraints using **Prometheus**, **Grafana**, and **Grafana Loki**.
 
 ## 📂 Repository Structure
 
@@ -41,10 +41,11 @@ This repository serves as the **Single Source of Truth (SSOT)** for a self-hoste
 │   ├── argocd-ui.yaml          # ArgoCD UI ingress for the self-managed install
 │   ├── calculator.yaml         # Information & coding theory calculator
 │   ├── external-secrets.yaml   # External Secrets Operator (Helm)
-│   ├── logs.yaml               # VictoriaLogs & Fluent Bit stack (Helm)
+│   ├── logs.yaml               # Grafana Loki & Promtail stack (Helm)
 │   ├── monitoring.yaml         # kube-prometheus-stack (Helm)
 │   ├── portfolio.yaml          # Personal portfolio web application
-│   ├── tailscale.yaml          # Tailscale Operator & Subnet Router
+│   ├── tailscale-operator.yaml # Tailscale Operator (Helm)
+│   ├── tailscale.yaml          # Tailscale ESO wiring & kubectl access
 │   ├── tg-bot.yaml             # Asynchronous Telegram media bot
 │   ├── tikceto.yaml            # Tikceto microservices stack
 │   └── vault.yaml              # HashiCorp Vault (Helm)
@@ -54,7 +55,7 @@ This repository serves as the **Single Source of Truth (SSOT)** for a self-hoste
 │   └── runbooks/               # Docs-as-Code alert response procedures
 │       ├── _template.md        # Standardized runbook template
 │       └── VaultSealed.md      # Vault unseal & ESO recovery guide
-├── manifests/                  # Kubernetes manifests & Kustomizations
+├── manifests/                  # Kubernetes manifests (plain YAML)
 │   ├── argocd/                 # ArgoCD UI ingress (install itself is out-of-band)
 │   ├── calculator/
 │   ├── monitoring/             # Alert rules, Vault scrape target, Telegram secret
@@ -62,7 +63,7 @@ This repository serves as the **Single Source of Truth (SSOT)** for a self-hoste
 │   ├── tailscale/
 │   ├── tg-bot/
 │   └── tikceto/
-├── .trivyignore                # Documented CVE suppressions for Trivy scans
+├── .trivyignore                # Trivy misconfiguration suppressions (see file for details)
 └── README.md
 ```
 
@@ -77,7 +78,7 @@ To provision the entire stack onto a fresh K3s cluster with ArgoCD installed:
    kubectl apply -f bootstrap/root.yaml
    ```
 2. **Automated Reconciliation:**
-   ArgoCD recursively discovers all `Application` manifests inside `apps/`, provisioning namespaces, PersistentVolumeClaims (`local-path`), Ingress routes (Traefik), and workloads in sync-wave order.
+   ArgoCD recursively discovers all `Application` manifests inside `apps/`, provisioning namespaces, PersistentVolumeClaims (`local-path`), workloads, and their Ingress routes (`traefik` for public workloads, `tailscale` for internal dashboards).
 
 
 
@@ -97,7 +98,7 @@ To provision the entire stack onto a fresh K3s cluster with ArgoCD installed:
 ## 📊 Observability & Operational Runbooks
 
 * **Metrics & Alerting:** `kube-prometheus-stack` collects node, K3s, and workload metrics. **Alertmanager** routes firing alerts to Telegram and strips `runbook_url` into every notification.
-* **Log Aggregation:** **VictoriaLogs** paired with Fluent Bit provides low-memory log ingestion and fast querying without the overhead of JVM-based stacks.
+* **Log Aggregation:** **Grafana Loki** (monolithic) paired with **Promtail** for ingestion provides low-memory log storage and LogQL querying without the overhead of JVM-based stacks.
 * **Docs-as-Code Runbooks:** Incident response procedures live alongside infrastructure manifests under `docs/runbooks/` (following the `kubernetes-mixin` format) so every critical alert maps directly to a reproducible recovery guide.
 
 ### 📟 Alerting to Telegram
@@ -170,7 +171,7 @@ Triggered on every Pull Request targeting `main`:
 
 - [x] Configure **Tailscale Subnet Router** & Operator for zero-trust `kubectl`/`k9s` access.
 - [x] Deploy **HashiCorp Vault** and **External Secrets Operator** for centralized secret delivery.
-- [x] Implement lightweight log aggregation with **VictoriaLogs**.
+- [x] Implement lightweight log aggregation with **Grafana Loki**.
 - [x] Establish **Docs-as-Code** operational runbooks in `docs/runbooks/`.
 - [x] Route Prometheus alerts to **Telegram** via Alertmanager with `runbook_url` deeplinks.
 - [ ] Configure automated off-site backups (S3/R2) for stateful PVCs and K3s SQLite snapshots.
