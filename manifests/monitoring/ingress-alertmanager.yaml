@@ -1,0 +1,24 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: alertmanager
+  namespace: monitoring
+  annotations:
+    # The backend Service is created by prometheus-operator, not from this repo,
+    # so kube-linter cannot match the ingress backend against a manifest.
+    ignore-check.kube-linter.io/dangling-service: "Alertmanager Service is owned by prometheus-operator"
+spec:
+  ingressClassName: tailscale
+  tls:
+    - hosts:
+        - monitoring-alerts
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: monitoring-kube-prometheus-alertmanager
+                port:
+                  number: 9093
