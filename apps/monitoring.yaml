@@ -96,7 +96,15 @@ spec:
               group_wait: 30s
               group_interval: 5m
               repeat_interval: 4h
+              # The chart ships a Watchdog route pointing at the "null" receiver.
+              # Override it explicitly, otherwise the inherited route references a
+              # receiver that our short receivers list no longer defines.
+              routes:
+                - matchers:
+                    - alertname = "Watchdog"
+                  receiver: "null"
             receivers:
+              - name: "null"
               - name: telegram
                 telegram_configs:
                   - bot_token_file: /etc/alertmanager/secrets/alertmanager-telegram/bot_token
