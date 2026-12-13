@@ -11,7 +11,7 @@ spec:
   ingressClassName: tailscale
   tls:
     - hosts:
-        - monitoring-grafana
+        - grafana
   rules:
     - http:
         paths:

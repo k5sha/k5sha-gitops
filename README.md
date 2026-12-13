@@ -109,7 +109,7 @@ Alertmanager ships with `kube-prometheus-stack` and speaks Telegram natively (`t
 * **Routing** — only `warning`/`critical` reach Telegram; `info`/`none` (and `Watchdog`) go to an empty `null` receiver.
 * **UIs** — every dashboard is exposed through a Tailscale L7 `Ingress` with a valid TLS certificate on port 443:
   * Alertmanager (status, silences) — `https://monitoring-alerts.<tailnet>.ts.net`
-  * Grafana — `https://monitoring-grafana.<tailnet>.ts.net`
+  * Grafana — `https://grafana.<tailnet>.ts.net`
   * Prometheus (rules, targets, PromQL) — `https://monitoring-prometheus.<tailnet>.ts.net`
   * ArgoCD — `https://argocd.<tailnet>.ts.net`
 
