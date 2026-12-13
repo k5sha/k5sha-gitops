@@ -1,0 +1,48 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests",
+    "docker:pinDigests",
+    ":dependencyDashboard"
+  ],
+  "enabledManagers": ["argocd", "github-actions", "kubernetes"],
+  "timezone": "Europe/Kyiv",
+  "schedule": ["before 5am on Monday"],
+  "automerge": false,
+  "argocd": {
+    "managerFilePatterns": ["apps/*.yaml", "bootstrap/root.yaml"]
+  },
+  "kubernetes": {
+    "managerFilePatterns": ["manifests/**/*.yaml"]
+  },
+  "packageRules": [
+    {
+      "description": "Group GitHub Actions patch and minor updates",
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "GitHub Actions non-major updates",
+      "groupSlug": "github-actions-non-major"
+    },
+    {
+      "description": "Major updates require manual approval",
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true,
+      "labels": ["major-update", "needs-review"]
+    },
+    {
+      "description": "External Secrets major upgrades require migration review",
+      "matchManagers": ["argocd"],
+      "matchDatasources": ["helm"],
+      "matchPackageNames": ["external-secrets"],
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true,
+      "labels": ["external-secrets", "major-update", "needs-review"]
+    },
+    {
+      "description": "Keep internally managed GHCR image tags mutable",
+      "matchPackagePatterns": ["^ghcr\\.io/k5sha/"],
+      "pinDigests": false
+    }
+  ]
+}
