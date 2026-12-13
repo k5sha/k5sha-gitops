@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: alertmanager-ui
+  namespace: monitoring
+  annotations:
+    tailscale.com/hostname: "monitoring-alerts"
+    # The backing pod is created by prometheus-operator, not from this repo,
+    # so kube-linter cannot match the selector against a manifest.
+    ignore-check.kube-linter.io/dangling-service: "Alertmanager pods are owned by prometheus-operator"
+spec:
+  type: LoadBalancer
+  loadBalancerClass: tailscale
+  selector:
+    app.kubernetes.io/name: alertmanager
+  ports:
+    - name: http
+      port: 9093
+      targetPort: 9093
