@@ -59,11 +59,10 @@ spec:
             enabled: true
             storageClassName: local-path
             size: 2Gi
+          # Exposed to the tailnet through a L7 Tailscale Ingress
+          # (manifests/monitoring/ingress-grafana.yaml), not a LoadBalancer.
           service:
-            type: LoadBalancer
-            loadBalancerClass: tailscale
-            annotations:
-              tailscale.com/hostname: "monitoring-grafana"
+            type: ClusterIP
           additionalDataSources:
             - name: Loki
               type: loki

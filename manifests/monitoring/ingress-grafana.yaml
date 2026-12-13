@@ -1,0 +1,24 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: grafana
+  namespace: monitoring
+  annotations:
+    # The backend Service is created by the kube-prometheus-stack chart, not
+    # from this directory, so kube-linter cannot match it against a manifest.
+    ignore-check.kube-linter.io/dangling-service: "Grafana Service is owned by kube-prometheus-stack"
+spec:
+  ingressClassName: tailscale
+  tls:
+    - hosts:
+        - monitoring-grafana
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: monitoring-grafana
+                port:
+                  number: 80

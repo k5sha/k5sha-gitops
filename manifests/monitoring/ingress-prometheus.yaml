@@ -1,0 +1,24 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: prometheus
+  namespace: monitoring
+  annotations:
+    # The backend Service is created by prometheus-operator, not from this
+    # directory, so kube-linter cannot match it against a manifest.
+    ignore-check.kube-linter.io/dangling-service: "Prometheus Service is owned by prometheus-operator"
+spec:
+  ingressClassName: tailscale
+  tls:
+    - hosts:
+        - monitoring-prometheus
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: monitoring-kube-prometheus-prometheus
+                port:
+                  number: 9090
