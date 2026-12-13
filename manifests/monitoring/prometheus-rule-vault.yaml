@@ -9,8 +9,12 @@ spec:
   groups:
     - name: vault.rules
       rules:
+        # Vault exports vault_core_unsealed twice: a stale series with an empty
+        # cluster label (always 0) and the real cluster-labelled one. Aggregate
+        # with max() so "any series says unsealed" wins and the empty-label
+        # duplicate cannot keep the alert firing forever.
         - alert: VaultSealed
-          expr: vault_core_unsealed == 0
+          expr: max by (instance, pod) (vault_core_unsealed) == 0
           for: 5m
           labels:
             severity: critical

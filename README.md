@@ -104,6 +104,7 @@ Alertmanager ships with `kube-prometheus-stack` and speaks Telegram natively (`t
 
 * **Rules** — `manifests/monitoring/prometheus-rule-vault.yaml` (`VaultSealed`, `VaultDown`, `VaultMetricsAbsent`).
 * **Scrape target** — `manifests/monitoring/servicemonitor-vault.yaml` reads `/v1/sys/metrics?format=prometheus` from Vault (telemetry is already enabled in `apps/vault.yaml`).
+* **Routing** — only `warning`/`critical` reach Telegram; `info`/`none` (and `Watchdog`) go to an empty `null` receiver.
 * **Bot token** — never in Git: ESO syncs `secret/alertmanager` from Vault into the `alertmanager-telegram` Secret, which is mounted via `alertmanagerSpec.secrets` and referenced with `bot_token_file`.
 
 One-time Vault bootstrap:
