@@ -46,7 +46,7 @@ spec:
           enabled: true
           serviceType: ClusterIP
   destination:
-    server: https://kubernetes.default.svc
+    name: in-cluster
     namespace: vault
   syncPolicy:
     automated:

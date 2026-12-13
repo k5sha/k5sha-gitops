@@ -72,7 +72,7 @@ spec:
 
         minio:
           enabled: false
-        
+
         backend:
           replicas: 0
         read:
@@ -101,7 +101,7 @@ spec:
         bloomGateway:
           replicas: 0
   destination:
-    server: https://kubernetes.default.svc
+    name: in-cluster
     namespace: monitoring
   syncPolicy:
     automated:
@@ -137,7 +137,7 @@ spec:
             cpu: 100m
             memory: 100Mi
   destination:
-    server: https://kubernetes.default.svc
+    name: in-cluster
     namespace: monitoring
   syncPolicy:
     automated:

@@ -90,7 +90,7 @@ spec:
             kubeProxy: false
             kubeSchedulerAlerting: false
             kubeSchedulerRecording: false
-        
+
         alertmanager:
           enabled: true
           alertmanagerSpec:
@@ -147,7 +147,7 @@ spec:
                 equal: [instance]
 
   destination:
-    server: https://kubernetes.default.svc
+    name: in-cluster
     namespace: monitoring
   syncPolicy:
     automated:

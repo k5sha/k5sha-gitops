@@ -1,21 +1,22 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name     : root
+  name: root
   namespace: argocd
   finalizers:
-  - resources-finalizer.argocd.argoproj.io
+    - resources-finalizer.argocd.argoproj.io
 spec:
-  destination:
-    name     : in-cluster
-    namespace: argocd
-  source:
-    path   : "apps"
-    repoURL: "git@github.com:k5sha/k5sha-gitops.git"
-    targetRevision: HEAD
   project: default
+  source:
+    path: apps
+    repoURL: git@github.com:k5sha/k5sha-gitops.git
+    targetRevision: main
+  destination:
+    name: in-cluster
+    namespace: argocd
   syncPolicy:
     automated:
-      prune   : true
+      prune: true
       selfHeal: true
-      
+    syncOptions:
+      - CreateNamespace=true

@@ -9,8 +9,8 @@ spec:
   project: default
   source:
     path: manifests/tg-bot
-    repoURL: git@github.com:k5sha/k5sha-gitops.git 
-    targetRevision: HEAD
+    repoURL: git@github.com:k5sha/k5sha-gitops.git
+    targetRevision: main
   destination:
     name: in-cluster
     namespace: tg-bot

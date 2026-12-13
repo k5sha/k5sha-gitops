@@ -9,11 +9,11 @@ spec:
   project: default
   source:
     path: manifests/calculator
-    repoURL: git@github.com:k5sha/k5sha-gitops.git 
-    targetRevision: HEAD
+    repoURL: git@github.com:k5sha/k5sha-gitops.git
+    targetRevision: main
   destination:
-    name     : in-cluster
-    namespace: calculator 
+    name: in-cluster
+    namespace: calculator
   syncPolicy:
     automated:
       prune: true
