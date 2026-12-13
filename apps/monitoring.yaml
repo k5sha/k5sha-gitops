@@ -85,8 +85,6 @@ spec:
                 memory: 32Mi
               limits:
                 memory: 96Mi
-            # Bot token is synced from Vault by ESO into this Secret and mounted
-            # read-only at /etc/alertmanager/secrets/<secret-name>/<key>.
             secrets:
               - alertmanager-telegram
           config:
@@ -102,8 +100,7 @@ spec:
               - name: telegram
                 telegram_configs:
                   - bot_token_file: /etc/alertmanager/secrets/alertmanager-telegram/bot_token
-                    # Telegram group chat id (negative for groups) - replace with yours
-                    chat_id: -1001234567890
+                    chat_id: 764156866
                     parse_mode: HTML
                     send_resolved: true
                     message: |
