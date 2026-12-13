@@ -74,6 +74,23 @@ spec:
 
         kube-state-metrics:
           enabled: true
+
+        # k3s keeps the control-plane components bound to localhost, so they
+        # cannot be scraped from the pod network. Their targets stay down and
+        # the matching "Down" alerts fire forever; disable both scrapes and rules.
+        kubeControllerManager:
+          enabled: false
+        kubeScheduler:
+          enabled: false
+        kubeProxy:
+          enabled: false
+
+        defaultRules:
+          rules:
+            kubeControllerManager: false
+            kubeProxy: false
+            kubeSchedulerAlerting: false
+            kubeSchedulerRecording: false
         
         alertmanager:
           enabled: true
@@ -102,6 +119,11 @@ spec:
               routes:
                 - matchers:
                     - alertname = "Watchdog"
+                  receiver: "null"
+                # Keep Telegram for actionable alerts only: info-level noise
+                # (CPUThrottlingHigh) and InfoInhibitor never reach the bot.
+                - matchers:
+                    - severity =~ "info|none"
                   receiver: "null"
             receivers:
               - name: "null"
