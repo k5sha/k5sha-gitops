@@ -1,0 +1,47 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: vault
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: monitoring
+spec:
+  groups:
+    - name: vault.rules
+      rules:
+        - alert: VaultSealed
+          expr: vault_core_unsealed == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Vault is sealed on {{ $labels.instance }}"
+            description: >-
+              Vault pod is running, but its storage backend is sealed, so ESO cannot
+              sync or rotate secrets. Unsealing requires 3 of the unseal keys.
+            runbook_url: "https://github.com/k5sha/k5sha-gitops/blob/main/docs/runbooks/VaultSealed.md"
+
+        - alert: VaultDown
+          expr: up{job="vault"} == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Vault is down or unreachable on {{ $labels.instance }}"
+            description: >-
+              Prometheus cannot scrape the Vault metrics endpoint. Check the pod,
+              the Service and the Vault logs.
+            runbook_url: "https://github.com/k5sha/k5sha-gitops/blob/main/docs/runbooks/VaultSealed.md"
+
+        - alert: VaultMetricsAbsent
+          expr: absent(vault_core_unsealed)
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Vault metrics are missing"
+            description: >-
+              No vault_core_unsealed series is scraped, so seal-state alerting is
+              blind. Check the ServiceMonitor, the Vault listener telemetry settings
+              and the scrape target in Prometheus.
+            runbook_url: "https://github.com/k5sha/k5sha-gitops/blob/main/docs/runbooks/VaultSealed.md"

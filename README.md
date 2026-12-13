@@ -37,6 +37,7 @@ This repository serves as the **Single Source of Truth (SSOT)** for a self-hoste
 ```text
 .
 ├── apps/                       # ArgoCD Application definitions
+│   ├── alerting.yaml           # PrometheusRules, ServiceMonitors & ESO wiring
 │   ├── calculator.yaml         # Information & coding theory calculator
 │   ├── external-secrets.yaml   # External Secrets Operator (Helm)
 │   ├── logs.yaml               # VictoriaLogs & Fluent Bit stack (Helm)
@@ -54,6 +55,7 @@ This repository serves as the **Single Source of Truth (SSOT)** for a self-hoste
 │       └── VaultSealed.md      # Vault unseal & ESO recovery guide
 ├── manifests/                  # Kubernetes manifests & Kustomizations
 │   ├── calculator/
+│   ├── monitoring/             # Alert rules, Vault scrape target, Telegram secret
 │   ├── portfolio/
 │   ├── tailscale/
 │   ├── tg-bot/
@@ -92,9 +94,47 @@ To provision the entire stack onto a fresh K3s cluster with ArgoCD installed:
 
 ## 📊 Observability & Operational Runbooks
 
-* **Metrics & Alerting:** `kube-prometheus-stack` collects node, K3s, and workload metrics, routing alerts with direct `runbook_url` annotations.
+* **Metrics & Alerting:** `kube-prometheus-stack` collects node, K3s, and workload metrics. **Alertmanager** routes firing alerts to Telegram and strips `runbook_url` into every notification.
 * **Log Aggregation:** **VictoriaLogs** paired with Fluent Bit provides low-memory log ingestion and fast querying without the overhead of JVM-based stacks.
 * **Docs-as-Code Runbooks:** Incident response procedures live alongside infrastructure manifests under `docs/runbooks/` (following the `kubernetes-mixin` format) so every critical alert maps directly to a reproducible recovery guide.
+
+### 📟 Alerting to Telegram
+
+Alertmanager ships with `kube-prometheus-stack` and speaks Telegram natively (`telegram_configs`), so no webhook bridge is required.
+
+* **Rules** — `manifests/monitoring/prometheus-rule-vault.yaml` (`VaultSealed`, `VaultDown`, `VaultMetricsAbsent`).
+* **Scrape target** — `manifests/monitoring/servicemonitor-vault.yaml` reads `/v1/sys/metrics?format=prometheus` from Vault (telemetry is already enabled in `apps/vault.yaml`).
+* **Bot token** — never in Git: ESO syncs `secret/alertmanager` from Vault into the `alertmanager-telegram` Secret, which is mounted via `alertmanagerSpec.secrets` and referenced with `bot_token_file`.
+
+One-time Vault bootstrap:
+
+```bash
+vault policy write alertmanager-eso - <<'EOF'
+path "secret/data/alertmanager" {
+  capabilities = ["read"]
+}
+EOF
+
+vault write auth/kubernetes/role/alertmanager-eso-role \
+  bound_service_account_names=alertmanager-eso-sa \
+  bound_service_account_namespaces=monitoring \
+  audience=vault \
+  policies=alertmanager-eso \
+  ttl=1h
+
+vault kv put secret/alertmanager telegram_bot_token='<token from @BotFather>'
+```
+
+Then put the group `chat_id` into `apps/monitoring.yaml` and verify:
+
+```bash
+kubectl get externalsecret -n monitoring alertmanager-telegram
+POD=$(kubectl -n monitoring get pod -l app.kubernetes.io/name=alertmanager -o jsonpath='{.items[0].metadata.name}')
+kubectl -n monitoring exec "$POD" -c alertmanager -- \
+  amtool check-config /etc/alertmanager/config/alertmanager.yaml
+```
+
+> On a fresh cluster the Alertmanager pod stays `Pending` until ESO creates the token Secret. Since Kubernetes `Secret` objects survive reboots, alerts keep flowing even while Vault is sealed.
 
 
 
@@ -122,6 +162,7 @@ Triggered on every Pull Request targeting `main`:
 - [x] Deploy **HashiCorp Vault** and **External Secrets Operator** for centralized secret delivery.
 - [x] Implement lightweight log aggregation with **VictoriaLogs**.
 - [x] Establish **Docs-as-Code** operational runbooks in `docs/runbooks/`.
+- [x] Route Prometheus alerts to **Telegram** via Alertmanager with `runbook_url` deeplinks.
 - [ ] Configure automated off-site backups (S3/R2) for stateful PVCs and K3s SQLite snapshots.
 - [ ] Evaluate Vault Transit auto-unseal to eliminate manual intervention after node reboots.
 

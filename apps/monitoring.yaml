@@ -33,6 +33,9 @@ spec:
             serviceMonitorSelectorNilUsesHelmValues: false
             serviceMonitorSelector: {}
             serviceMonitorNamespaceSelector: {}
+            ruleSelectorNilUsesHelmValues: false
+            ruleSelector: {}
+            ruleNamespaceSelector: {}
             storageSpec:
               volumeClaimTemplate:
                 spec:
@@ -73,7 +76,46 @@ spec:
           enabled: true
         
         alertmanager:
-          enabled: false
+          enabled: true
+          alertmanagerSpec:
+            retention: 120h
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 96Mi
+            secrets:
+              - alertmanager-telegram
+          config:
+            global:
+              resolve_timeout: 5m
+            route:
+              receiver: telegram
+              group_by: [alertname, instance]
+              group_wait: 30s
+              group_interval: 5m
+              repeat_interval: 4h
+            receivers:
+              - name: telegram
+                telegram_configs:
+                  - bot_token_file: /etc/alertmanager/secrets/alertmanager-telegram/bot_token
+                    chat_id: 764156866
+                    parse_mode: HTML
+                    send_resolved: true
+                    message: |
+                      {{ if eq .Status "firing" }}🔥 FIRING{{ else }}✅ RESOLVED{{ end }} — <b>{{ .CommonLabels.alertname }}</b>
+                      {{ range .Alerts }}
+                      • {{ .Labels.severity }}: {{ .Annotations.summary }}
+                      {{ if .Annotations.runbook_url }}📖 {{ .Annotations.runbook_url }}{{ end }}
+                      {{ end }}
+            # While Vault is unreachable, seal-state alerts are meaningless noise
+            inhibit_rules:
+              - source_matchers:
+                  - alertname="VaultDown"
+                target_matchers:
+                  - alertname=~"VaultSealed|VaultMetricsAbsent"
+                equal: [instance]
 
   destination:
     server: https://kubernetes.default.svc
