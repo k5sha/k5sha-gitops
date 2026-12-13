@@ -33,6 +33,9 @@ spec:
             serviceMonitorSelectorNilUsesHelmValues: false
             serviceMonitorSelector: {}
             serviceMonitorNamespaceSelector: {}
+            ruleSelectorNilUsesHelmValues: false
+            ruleSelector: {}
+            ruleNamespaceSelector: {}
             storageSpec:
               volumeClaimTemplate:
                 spec:
@@ -73,7 +76,49 @@ spec:
           enabled: true
         
         alertmanager:
-          enabled: false
+          enabled: true
+          alertmanagerSpec:
+            retention: 120h
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 96Mi
+            # Bot token is synced from Vault by ESO into this Secret and mounted
+            # read-only at /etc/alertmanager/secrets/<secret-name>/<key>.
+            secrets:
+              - alertmanager-telegram
+          config:
+            global:
+              resolve_timeout: 5m
+            route:
+              receiver: telegram
+              group_by: [alertname, instance]
+              group_wait: 30s
+              group_interval: 5m
+              repeat_interval: 4h
+            receivers:
+              - name: telegram
+                telegram_configs:
+                  - bot_token_file: /etc/alertmanager/secrets/alertmanager-telegram/bot_token
+                    # Telegram group chat id (negative for groups) - replace with yours
+                    chat_id: -1001234567890
+                    parse_mode: HTML
+                    send_resolved: true
+                    message: |
+                      {{ if eq .Status "firing" }}🔥 FIRING{{ else }}✅ RESOLVED{{ end }} — <b>{{ .CommonLabels.alertname }}</b>
+                      {{ range .Alerts }}
+                      • {{ .Labels.severity }}: {{ .Annotations.summary }}
+                      {{ if .Annotations.runbook_url }}📖 {{ .Annotations.runbook_url }}{{ end }}
+                      {{ end }}
+            # While Vault is unreachable, seal-state alerts are meaningless noise
+            inhibit_rules:
+              - source_matchers:
+                  - alertname="VaultDown"
+                target_matchers:
+                  - alertname=~"VaultSealed|VaultMetricsAbsent"
+                equal: [instance]
 
   destination:
     server: https://kubernetes.default.svc
