@@ -5,13 +5,14 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
-  staticEndpoints:
-    nodePort:
-      ports:
-        - port: 31641
-          endPort: 31642
-      selector:
-        kubernetes.io/os: linux
+  statefulSet:
+    pod:
+      nodeSelector:
+        kubernetes.io/hostname: vmi2944791
+      tailscaleContainer:
+        env:
+          - name: TS_DEBUG_MTU
+            value: "1150"
 ---
 apiVersion: tailscale.com/v1alpha1
 kind: ProxyGroup
