@@ -4,6 +4,7 @@ metadata:
   name: prometheus
   namespace: monitoring
   annotations:
+    tailscale.com/proxy-group: dashboards
     # The backend Service is created by prometheus-operator, not from this
     # directory, so kube-linter cannot match it against a manifest.
     ignore-check.kube-linter.io/dangling-service: "Prometheus Service is owned by prometheus-operator"
