@@ -1,0 +1,25 @@
+apiVersion: tailscale.com/v1alpha1
+kind: ProxyClass
+metadata:
+  name: direct
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  staticEndpoints:
+    nodePort:
+      ports:
+        - port: 31641
+          endPort: 31642
+      selector:
+        kubernetes.io/os: linux
+---
+apiVersion: tailscale.com/v1alpha1
+kind: ProxyGroup
+metadata:
+  name: dashboards
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  type: ingress
+  replicas: 1
+  proxyClass: direct

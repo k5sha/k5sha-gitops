@@ -4,6 +4,7 @@ metadata:
   name: grafana
   namespace: monitoring
   annotations:
+    tailscale.com/proxy-group: dashboards
     # The backend Service is created by the kube-prometheus-stack chart, not
     # from this directory, so kube-linter cannot match it against a manifest.
     ignore-check.kube-linter.io/dangling-service: "Grafana Service is owned by kube-prometheus-stack"
